@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Jan Lönnqvist · AI Design Trainer · Prolific</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+    --bg:         #ffffff;
+    --blue:       #003eab;
+    --blue2:      #0f2bca;
+    --dark:       #0a0f2e;
+    --text:       #0a0f2e;
+    --text-dim:   rgba(10,15,46,0.58);
+    --text-muted: rgba(10,15,46,0.32);
+    --border:     rgba(10,15,46,0.10);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, sans-serif;
+    overflow-x: hidden;
+    cursor: none;
+    -webkit-font-smoothing: antialiased;
+}
+
+#scroll-spacer { height: 1100vh; }
+#webgl { position: fixed; inset: 0; z-index: 1; }
+
+/* Cursor */
+.cursor {
+    position: fixed;
+    width: 22px; height: 22px;
+    border: 1.5px solid var(--blue);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%,-50%);
+    transition: width .3s, height .3s, background .3s;
+}
+.cursor.hover { width: 52px; height: 52px; background: rgba(0,62,171,.06); }
+.cursor-dot {
+    position: fixed;
+    width: 4px; height: 4px;
+    background: var(--blue);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%,-50%);
+}
+
+/* Loader */
+#loader {
+    position: fixed; inset: 0;
+    background: var(--bg);
+    z-index: 1000;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 24px;
+    transition: opacity .8s ease, visibility .8s;
+}
+#loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
+.loader-wordmark {
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-size: 17px; font-weight: 700;
+    letter-spacing: .32em; text-transform: uppercase;
+    color: var(--blue);
+    animation: lpulse 1.5s ease-in-out infinite;
+}
+.loader-bar { width: 100px; height: 1.5px; background: var(--border); border-radius: 1px; overflow: hidden; }
+.loader-bar-fill { height: 100%; width: 0%; background: var(--blue); animation: lfill 2s ease-in-out forwards; }
+@keyframes lpulse { 0%,100%{opacity:1}50%{opacity:.35} }
+@keyframes lfill { to { width: 100%; } }
+
+/* Nav */
+nav {
+    position: fixed; top: 0; left: 0; right: 0;
+    padding: 28px 48px;
+    display: flex; justify-content: space-between; align-items: center;
+    z-index: 100;
+}
+.nav-logo {
+    display: flex; align-items: center; gap: 8px;
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-size: 16px; font-weight: 600;
+    color: var(--dark); letter-spacing: -.01em;
+}
+.nav-logo svg { display: block; flex-shrink: 0; }
+.nav-links { display: flex; gap: 36px; }
+.nav-links a {
+    font-size: 11px; font-weight: 500;
+    letter-spacing: .1em; text-transform: uppercase;
+    color: var(--text-muted); text-decoration: none;
+    transition: color .3s; cursor: none;
+}
+.nav-links a:hover { color: var(--blue); }
+
+/* Zones */
+.zone {
+    position: fixed; z-index: 50;
+    pointer-events: none; opacity: 0;
+    transition: opacity .8s ease, transform .8s cubic-bezier(.16,1,.3,1);
+}
+.zone.active { opacity: 1; pointer-events: auto; }
+
+/* Hero */
+.zone-hero { bottom: 14vh; left: 6vw; max-width: 580px; transform: translateY(40px); }
+.zone-hero.active { transform: translateY(0); }
+
+.hero-label {
+    font-size: 10px; font-weight: 600;
+    letter-spacing: .25em; text-transform: uppercase;
+    color: var(--blue); margin-bottom: 20px;
+    display: flex; align-items: center; gap: 14px;
+}
+.hero-label::before {
+    content: '';
+    width: 32px; height: 1.5px;
+    background: var(--blue);
+}
+.hero-name {
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-size: clamp(52px,9vw,104px);
+    font-weight: 800; line-height: .88;
+    letter-spacing: -.04em; margin-bottom: 24px;
+    color: var(--dark);
+}
+.hero-name .outline {
+    -webkit-text-stroke: 1.5px var(--blue);
+    -webkit-text-fill-color: transparent;
+}
+.hero-role {
+    font-size: 15px; color: var(--text-dim);
+    line-height: 1.78; max-width: 420px;
+}
+.hero-role strong { color: var(--dark); font-weight: 500; }
+
+/* Side zones */
+.zone-side { top: 50%; max-width: 420px; }
+.zone-side.left  { left: 6vw;  transform: translateY(-50%) translateX(-50px); }
+.zone-side.left.active  { transform: translateY(-50%) translateX(0); }
+.zone-side.right { right: 6vw; text-align: right; transform: translateY(-50%) translateX(50px); }
+.zone-side.right.active { transform: translateY(-50%) translateX(0); }
+
+.zone-label {
+    font-size: 9px; font-weight: 600;
+    letter-spacing: .25em; text-transform: uppercase;
+    color: var(--blue); margin-bottom: 6px;
+    display: flex; align-items: center; gap: 10px;
+}
+.zone-label::before { content: ''; width: 18px; height: 1px; background: var(--blue); }
+.zone-side.right .zone-label { justify-content: flex-end; }
+.zone-side.right .zone-label::before { order: 2; }
+
+.zone-period {
+    font-size: 11px; color: var(--text-muted);
+    letter-spacing: .04em; margin-bottom: 8px;
+}
+.zone-title {
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-size: clamp(26px,3.8vw,48px);
+    font-weight: 700; line-height: 1.06;
+    letter-spacing: -.03em; margin-bottom: 14px;
+    color: var(--dark);
+}
+.zone-text { font-size: 14px; color: var(--text-dim); line-height: 1.82; }
+.zone-text .hl { color: var(--dark); font-weight: 500; }
+
+.zone-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 18px; }
+.zone-side.right .zone-tags { justify-content: flex-end; }
+.tag {
+    padding: 6px 13px; font-size: 11px; font-weight: 500;
+    letter-spacing: .02em; border-radius: 100px;
+    border: 1px solid var(--border); color: var(--text-muted);
+    transition: all .3s;
+}
+.tag:hover { border-color: var(--blue); color: var(--blue); }
+.tag.blue { border-color: rgba(0,62,171,.25); color: var(--blue); }
+
+/* CTA */
+.zone-cta {
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%) translateY(40px);
+    text-align: center; max-width: 520px; width: 90vw;
+}
+.zone-cta.active { transform: translate(-50%,-50%) translateY(0); }
+.cta-title {
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-size: clamp(38px,6vw,72px);
+    font-weight: 800; letter-spacing: -.03em;
+    line-height: .96; margin-bottom: 18px;
+    color: var(--dark);
+}
+.cta-title .blue { color: var(--blue); }
+.cta-text { font-size: 15px; color: var(--text-dim); line-height: 1.7; margin-bottom: 36px; }
+.cta-buttons { display: flex; gap: 12px; justify-content: center; }
+.btn {
+    padding: 14px 30px; font-size: 11px; font-weight: 600;
+    font-family: inherit; letter-spacing: .08em; text-transform: uppercase;
+    text-decoration: none; border-radius: 6px; transition: all .3s; cursor: none;
+}
+.btn-primary { background: var(--blue); color: #fff; border: none; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 36px rgba(0,62,171,.25); background: var(--blue2); }
+.btn-secondary { background: transparent; color: var(--text-muted); border: 1px solid var(--border); }
+.btn-secondary:hover { border-color: var(--blue); color: var(--blue); }
+
+/* Progress */
+.progress-bar {
+    position: fixed; top: 0; left: 0; height: 2px;
+    background: var(--blue);
+    z-index: 101; width: 0%; transition: width .1s;
+}
+
+/* Zone marker */
+.zone-marker {
+    position: fixed; right: 48px; bottom: 48px;
+    font-size: 10px; font-weight: 500; letter-spacing: .15em;
+    text-transform: uppercase; color: var(--text-muted); z-index: 100;
+}
+.zone-marker .num { color: var(--blue); margin-right: 10px; font-weight: 700; }
+
+/* Scroll hint */
+.scroll-hint {
+    position: fixed; bottom: 48px; left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px; font-weight: 500; letter-spacing: .22em;
+    text-transform: uppercase; color: var(--text-muted);
+    z-index: 100; opacity: 1; transition: opacity .5s;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.scroll-hint.hidden { opacity: 0; }
+.scroll-line {
+    width: 1px; height: 28px;
+    background: linear-gradient(to bottom, var(--blue), transparent);
+    animation: spulse 2s infinite;
+}
+@keyframes spulse { 0%,100%{opacity:.3;transform:scaleY(.6)}50%{opacity:.9;transform:scaleY(1)} }
+
+/* Mobile */
+@media (max-width: 768px) {
+    body { cursor: auto; }
+    .cursor, .cursor-dot { display: none; }
+    nav { padding: 18px 24px; }
+    .nav-links { display: none; }
+    .zone-hero { left: 5vw; right: 5vw; bottom: 10vh; }
+    .zone-side { max-width: 86vw; }
+    .zone-side.left { left: 5vw; }
+    .zone-side.right { right: 5vw; text-align: left; }
+    .zone-side.right .zone-tags { justify-content: flex-start; }
+    .zone-side.right .zone-label { justify-content: flex-start; }
+    .zone-side.right .zone-label::before { order: 0; }
+    .zone-marker { right: 24px; bottom: 24px; }
+    .cta-buttons { flex-direction: column; align-items: center; }
+}
+</style>
+</head>
+<body>
+
+<div id="loader">
+    <div class="loader-wordmark">Prolific</div>
+    <div class="loader-bar"><div class="loader-bar-fill"></div></div>
+</div>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-dot" id="cursorDot"></div>
+
+<canvas id="webgl"></canvas>
+<div class="progress-bar" id="progressBar"></div>
+
+<nav>
+    <div class="nav-logo">
+        <svg width="24" height="16" viewBox="0 0 39.1 25.1" fill="#003eab" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M19.5187 20.543C19.9113 20.543 20.3115 20.738 20.538 21.1205L21.7158 23.063C22.4255 24.233 23.6939 24.9455 25.0604 24.9455H38.4692C38.7259 24.9455 38.9449 24.7505 38.9751 24.4955C39.1034 23.333 39.0883 21.968 38.9751 20.8655C38.9449 20.573 38.6655 20.3705 38.3711 20.423L25.6191 22.8605C25.1435 22.9505 24.917 22.3055 25.3473 22.0805L37.1857 16.043C37.4198 15.923 37.5179 15.6455 37.4198 15.4055C36.9517 14.2355 36.2193 12.8705 35.5474 11.9105C35.3813 11.6705 35.034 11.6255 34.8075 11.798C32.3537 13.703 27.2197 17.7905 24.245 20.168C23.8373 20.4905 23.2862 19.9955 23.5731 19.5605C25.8758 16.0805 29.9679 9.88547 31.2288 7.96547C31.3722 7.74797 31.3194 7.44797 31.1155 7.29047C30.0057 6.44297 28.8883 5.79047 27.5972 5.19797C27.3405 5.07797 27.031 5.19797 26.9177 5.46797L21.3458 18.8855C21.1873 19.2755 20.5984 19.133 20.6361 18.713L21.9498 4.11047C21.9725 3.84047 21.7762 3.61547 21.5044 3.56297C20.6286 3.39047 18.3938 3.39047 17.5255 3.56297C17.2537 3.61547 17.0574 3.84047 17.0801 4.11047L18.3787 18.698C18.4164 19.118 17.8351 19.253 17.669 18.8705L12.1197 5.47547C12.0065 5.21297 11.6969 5.09297 11.4402 5.20547C10.1492 5.79797 9.03178 6.45047 7.92193 7.29797C7.71053 7.45547 7.65768 7.75547 7.80868 7.97297L15.4644 19.568C15.7513 20.003 15.2001 20.498 14.7924 20.1755L4.22998 11.8055C4.00348 11.6255 3.65618 11.678 3.49008 11.918C2.81813 12.878 2.08578 14.243 1.61768 15.413C1.51953 15.653 1.61768 15.9305 1.85173 16.0505L13.7052 22.088C14.1356 22.3055 13.9091 22.958 13.4334 22.868L0.689032 20.423C0.394582 20.3705 0.115232 20.573 0.0850317 20.8655C-0.0206683 21.968 -0.0357683 23.333 0.0850317 24.4955C0.115232 24.7505 0.334182 24.9455 0.590882 24.9455H13.9997C15.3738 24.9455 16.6422 24.233 17.3443 23.063L18.5221 21.1205C18.7562 20.738 19.1488 20.543 19.5414 20.543Z"/>
+        </svg>
+        Prolific
+    </div>
+    <div class="nav-links">
+        <a href="#" onclick="scrollToZone(0);return false;">Start</a>
+        <a href="#" onclick="scrollToZone(4);return false;">Experience</a>
+        <a href="#" onclick="scrollToZone(10);return false;">Contact</a>
+    </div>
+</nav>
+
+<!-- Zone 0: Hero -->
+<div class="zone zone-hero active" data-zone="0">
+    <div class="hero-label">AI Design Trainer · Remote · Mar 6–20</div>
+    <h1 class="hero-name">JAN<br><span class="outline">LÖNNQVIST</span></h1>
+    <p class="hero-role">10+ years of <strong>professional design judgment</strong> — the exact signal AI needs to learn the difference between work that is done and work that is right.</p>
+</div>
+
+<!-- Zone 1: GLS -->
+<div class="zone zone-side left" data-zone="1">
+    <div class="zone-label">Current Role</div>
+    <div class="zone-period">2024 — Present</div>
+    <h2 class="zone-title">GLS Group</h2>
+    <p class="zone-text">Group Graphic Designer — <span class="hl">40+ countries, continuous design throughput.</span> Logos, campaigns, print, video, expo materials. Daily decisions about what meets the standard and what needs to be pushed further. The volume alone has sharpened quality judgment into reflex.</p>
+    <div class="zone-tags">
+        <span class="tag blue">40+ Countries</span>
+        <span class="tag blue">High Volume</span>
+        <span class="tag">Brand Systems</span>
+        <span class="tag">AI Workflows</span>
+    </div>
+</div>
+
+<!-- Zone 2: DHL -->
+<div class="zone zone-side right" data-zone="2">
+    <div class="zone-label">Freelance</div>
+    <div class="zone-period">Feb 2024 — Aug 2024</div>
+    <h2 class="zone-title">DHL Campaign<br>Production</h2>
+    <p class="zone-text">Senior Graphic Designer — <span class="hl">12+ markets, 26 locations.</span> Multi-market localization and brand consistency across every touchpoint. The job was knowing instantly when a local adaptation held up to the international standard — and when it didn't.</p>
+    <div class="zone-tags">
+        <span class="tag blue">12+ Markets</span>
+        <span class="tag blue">26 Locations</span>
+        <span class="tag">Localization QC</span>
+    </div>
+</div>
+
+<!-- Zone 3: Rituals -->
+<div class="zone zone-side left" data-zone="3">
+    <div class="zone-label">Full-time</div>
+    <div class="zone-period">Sep 2022 — Feb 2024</div>
+    <h2 class="zone-title">Rituals</h2>
+    <p class="zone-text">Visual Specialist — <span class="hl">in-store environments, packaging, point of sale.</span> Every output evaluated against premium retail standards: does the typography hierarchy draw the eye correctly? Is this print-safe? Does this hold up at shelf? Seasonal campaigns including Hammam and Legend of the Dragon.</p>
+    <div class="zone-tags">
+        <span class="tag blue">In-Store</span>
+        <span class="tag blue">Packaging</span>
+        <span class="tag">Luxury Retail</span>
+        <span class="tag">Print QC</span>
+    </div>
+</div>
+
+<!-- Zone 4: HelloFresh -->
+<div class="zone zone-side right" data-zone="4">
+    <div class="zone-label">Contract</div>
+    <div class="zone-period">Apr 2022 — Sep 2022</div>
+    <h2 class="zone-title">HelloFresh</h2>
+    <p class="zone-text">Creative / DTP — <span class="hl">led a team of three</span> across Benelux and France. Recipe card production at scale: consistent hierarchy, readability at small sizes, localization across markets. The role where I learned that <span class="hl">good templates stop teams from making bad design decisions.</span></p>
+    <div class="zone-tags">
+        <span class="tag blue">Team Lead</span>
+        <span class="tag blue">Benelux & France</span>
+        <span class="tag">DTP Production</span>
+    </div>
+</div>
+
+<!-- Zone 5: IKEA -->
+<div class="zone zone-side left" data-zone="5">
+    <div class="zone-label">Contract</div>
+    <div class="zone-period">Oct 2019 — Sep 2020</div>
+    <h2 class="zone-title">IKEA Group</h2>
+    <p class="zone-text">Graphic Artist — translating global IKEA brand guidelines into locally correct materials. <span class="hl">Photography, DTP, in-store.</span> The IKEA brand system is one of the most rigorous in retail — working within it means developing a precise feel for what is on-standard and what is almost-but-not-quite.</p>
+    <div class="zone-tags">
+        <span class="tag blue">Global Brand</span>
+        <span class="tag blue">Photography</span>
+        <span class="tag">DTP</span>
+    </div>
+</div>
+
+<!-- Zone 6: Valve -->
+<div class="zone zone-side right" data-zone="6">
+    <div class="zone-label">Freelance</div>
+    <div class="zone-period">Mar 2019 — Sep 2019</div>
+    <h2 class="zone-title">Valve Helsinki</h2>
+    <p class="zone-text"><span class="hl">Art Director</span> at a Helsinki agency. Concept development, creative direction, and production delivery. Art direction demands the highest evaluation standard: does this concept communicate? Is the execution at the level of the idea? <span class="hl">Seven months of constant quality judgment under client deadlines.</span></p>
+    <div class="zone-tags">
+        <span class="tag blue">Art Direction</span>
+        <span class="tag blue">Creative Direction</span>
+        <span class="tag">Agency</span>
+    </div>
+</div>
+
+<!-- Zone 7: Helsinki -->
+<div class="zone zone-side left" data-zone="7">
+    <div class="zone-label">Production Roots</div>
+    <div class="zone-period">2013 — 2019</div>
+    <h2 class="zone-title">Helsinki<br>Agencies</h2>
+    <p class="zone-text">Six years across <span class="hl">Planex, Pixmill, Cocomms, Lönnberg, and Multiprint.</span> Brand identity, campaigns, prepress, offset print. Prepress taught me that "it looks good on screen" is not the same as "it is correct." That gap — between acceptable and professional — is exactly what this role asks you to see.</p>
+    <div class="zone-tags">
+        <span class="tag blue">Prepress</span>
+        <span class="tag blue">Brand Identity</span>
+        <span class="tag">Offset Print</span>
+        <span class="tag">Color Management</span>
+    </div>
+</div>
+
+<!-- Zone 8: Tools -->
+<div class="zone zone-side right" data-zone="8">
+    <div class="zone-label">Proficiency</div>
+    <h2 class="zone-title">The Full<br>Toolkit</h2>
+    <p class="zone-text">Not theoretical familiarity — <span class="hl">Figma, Photoshop, Illustrator, and InDesign in active daily use for 10+ years.</span> I evaluate design the same way I produce it: against professional production standards, not personal taste. The tools shape the judgment.</p>
+    <div class="zone-tags">
+        <span class="tag blue">Figma</span>
+        <span class="tag blue">Photoshop</span>
+        <span class="tag blue">Illustrator</span>
+        <span class="tag">InDesign</span>
+        <span class="tag">After Effects</span>
+    </div>
+</div>
+
+<!-- Zone 9: Why Prolific -->
+<div class="zone zone-side left" data-zone="9">
+    <div class="zone-label">Why Prolific</div>
+    <h2 class="zone-title">Design<br>Meets AI</h2>
+    <p class="zone-text">AI needs to understand design quality the way a senior designer does — not rules, but <span class="hl">calibrated judgment.</span> What makes one layout easier to read than another. Why professional work earns trust instantly. I have spent ten years building exactly that. This is a rare chance to put it directly into AI training, and I take that seriously.</p>
+</div>
+
+<!-- Zone 10: CTA -->
+<div class="zone zone-cta" data-zone="10">
+    <h2 class="cta-title">Design.<br><span class="blue">Evaluated.</span></h2>
+    <p class="cta-text">Ten years of professional design judgment — ready to become training signal for the next generation of AI.</p>
+    <div class="cta-buttons">
+        <a href="https://definitelynotjan.github.io/Portfolio/" target="_blank" class="btn btn-primary">View Portfolio</a>
+        <a href="mailto:jan.lonnqvist@windowslive.com" class="btn btn-secondary">Get in Touch</a>
+    </div>
+</div>
+
+<div class="zone-marker"><span class="num">01</span><span id="zoneLabel">START</span></div>
+<div class="scroll-hint" id="scrollHint">Scroll<div class="scroll-line"></div></div>
+
+<div id="scroll-spacer"></div>
+
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
+
+const isMobile = /Mobi|Android/i.test(navigator.userAgent) || innerWidth < 768;
+
+// ── CURSOR ──
+const cursorEl  = document.getElementById('cursor');
+const cursorDot = document.getElementById('cursorDot');
+let mouseX = innerWidth/2, mouseY = innerHeight/2, cursorX = mouseX, cursorY = mouseY;
+document.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
+document.querySelectorAll('a,.btn').forEach(el => {
+    el.addEventListener('mouseenter', () => cursorEl.classList.add('hover'));
+    el.addEventListener('mouseleave', () => cursorEl.classList.remove('hover'));
+});
+
+// ── LOADER ──
+setTimeout(() => document.getElementById('loader').classList.add('done'), 2200);
+
+// ── RENDERER ──
+const canvas   = document.getElementById('webgl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0xffffff);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type    = THREE.PCFSoftShadowMap;
+renderer.toneMapping         = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+
+const scene  = new THREE.Scene();
+scene.background = new THREE.Color(0xffffff);
+// Very subtle fog at the edges
+scene.fog = new THREE.FogExp2(0xffffff, 0.018);
+
+const camera = new THREE.PerspectiveCamera(40, innerWidth/innerHeight, 0.1, 300);
+camera.position.set(0, 0, 20);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PROLIFIC LOGOMARK — simplified path from the actual combined logo on prolific.com
+// The original mark SVG has thousands of Bezier control points which cause bad
+// triangulation in ExtrudeGeometry (spike artifacts). This simplified version
+// uses mostly straight line segments → clean triangulation, no artifacts.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 39.1 25.1">
+<path fill="#003eab" d="M19.5187 20.543C19.9113 20.543 20.3115 20.738 20.538 21.1205L21.7158 23.063C22.4255 24.233 23.6939 24.9455 25.0604 24.9455H38.4692C38.7259 24.9455 38.9449 24.7505 38.9751 24.4955C39.1034 23.333 39.0883 21.968 38.9751 20.8655C38.9449 20.573 38.6655 20.3705 38.3711 20.423L25.6191 22.8605C25.1435 22.9505 24.917 22.3055 25.3473 22.0805L37.1857 16.043C37.4198 15.923 37.5179 15.6455 37.4198 15.4055C36.9517 14.2355 36.2193 12.8705 35.5474 11.9105C35.3813 11.6705 35.034 11.6255 34.8075 11.798C32.3537 13.703 27.2197 17.7905 24.245 20.168C23.8373 20.4905 23.2862 19.9955 23.5731 19.5605C25.8758 16.0805 29.9679 9.88547 31.2288 7.96547C31.3722 7.74797 31.3194 7.44797 31.1155 7.29047C30.0057 6.44297 28.8883 5.79047 27.5972 5.19797C27.3405 5.07797 27.031 5.19797 26.9177 5.46797L21.3458 18.8855C21.1873 19.2755 20.5984 19.133 20.6361 18.713L21.9498 4.11047C21.9725 3.84047 21.7762 3.61547 21.5044 3.56297C20.6286 3.39047 18.3938 3.39047 17.5255 3.56297C17.2537 3.61547 17.0574 3.84047 17.0801 4.11047L18.3787 18.698C18.4164 19.118 17.8351 19.253 17.669 18.8705L12.1197 5.47547C12.0065 5.21297 11.6969 5.09297 11.4402 5.20547C10.1492 5.79797 9.03178 6.45047 7.92193 7.29797C7.71053 7.45547 7.65768 7.75547 7.80868 7.97297L15.4644 19.568C15.7513 20.003 15.2001 20.498 14.7924 20.1755L4.22998 11.8055C4.00348 11.6255 3.65618 11.678 3.49008 11.918C2.81813 12.878 2.08578 14.243 1.61768 15.413C1.51953 15.653 1.61768 15.9305 1.85173 16.0505L13.7052 22.088C14.1356 22.3055 13.9091 22.958 13.4334 22.868L0.689032 20.423C0.394582 20.3705 0.115232 20.573 0.0850317 20.8655C-0.0206683 21.968 -0.0357683 23.333 0.0850317 24.4955C0.115232 24.7505 0.334182 24.9455 0.590882 24.9455H13.9997C15.3738 24.9455 16.6422 24.233 17.3443 23.063L18.5221 21.1205C18.7562 20.738 19.1488 20.543 19.5414 20.543Z"/>
+</svg>`;
+
+const logoMat = new THREE.MeshStandardMaterial({
+    color:       0x003eab,
+    roughness:   0.22,
+    metalness:   0.28,
+    flatShading: true,
+});
+
+const logoGroup = new THREE.Group();
+const svgData   = new SVGLoader().parse(LOGO_SVG);
+const SCALE = 10 / 39.1;
+const DEPTH = 6;
+
+for (const path of svgData.paths) {
+    const shapes = SVGLoader.createShapes(path);
+    if (!shapes.length) continue;
+    const geo = new THREE.ExtrudeGeometry(shapes[0], {
+        depth: DEPTH, bevelEnabled: false,
+    });
+    logoGroup.add(new THREE.Mesh(geo, logoMat));
+}
+
+logoGroup.scale.set(SCALE, -SCALE, SCALE);
+// Center at visual midpoint: x=19.5, y=(4.1+24.9)/2=14.5 in SVG coords
+logoGroup.position.set(-19.5 * SCALE, 14.5 * SCALE, -(DEPTH * SCALE) / 2);
+
+const pivot = new THREE.Group();
+pivot.add(logoGroup);
+scene.add(pivot);
+
+// ── LIGHTING ──
+// High ambient for clean read on white
+scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+
+// Key light — warm from upper-right
+const keyLight = new THREE.DirectionalLight(0xffffff, 1.4);
+keyLight.position.set(8, 10, 10);
+keyLight.castShadow           = true;
+keyLight.shadow.mapSize.width  = 1024;
+keyLight.shadow.mapSize.height = 1024;
+keyLight.shadow.camera.near    = 1;
+keyLight.shadow.camera.far     = 40;
+keyLight.shadow.camera.left    = -12;
+keyLight.shadow.camera.right   = 12;
+keyLight.shadow.camera.top     = 8;
+keyLight.shadow.camera.bottom  = -8;
+scene.add(keyLight);
+
+// Blue fill from front-left
+const fillLight = new THREE.DirectionalLight(0x4477cc, 0.6);
+fillLight.position.set(-6, 2, 8);
+scene.add(fillLight);
+
+// Rim from behind — creates separation from white background
+const rimLight = new THREE.DirectionalLight(0x002288, 0.9);
+rimLight.position.set(-4, -3, -10);
+scene.add(rimLight);
+
+// Subtle blue point for face glow
+const faceLight = new THREE.PointLight(0x1155dd, 1.0, 20);
+faceLight.position.set(0, 0, 8);
+scene.add(faceLight);
+
+// ── SCROLL ──
+let scroll = 0, targetScroll = 0;
+const scrollHeight = document.getElementById('scroll-spacer').offsetHeight - innerHeight;
+
+const zones      = document.querySelectorAll('.zone');
+const zoneLblEl  = document.getElementById('zoneLabel');
+const scrollHint = document.getElementById('scrollHint');
+const progBar    = document.getElementById('progressBar');
+
+const ZONE_NAMES  = ['START','GLS GROUP','DHL','RITUALS','HELLOFRESH','IKEA','VALVE','HELSINKI','TOOLKIT','ALIGNMENT','CONNECT'];
+const ZONE_THRESH = [0, 0.07, 0.15, 0.24, 0.33, 0.42, 0.51, 0.60, 0.70, 0.80, 0.90];
+let currentZone   = 0;
+
+window.addEventListener('scroll', () => { targetScroll = scrollY / scrollHeight; }, { passive: true });
+window.scrollToZone = i => window.scrollTo({ top: ZONE_THRESH[i] * scrollHeight, behavior: 'smooth' });
+
+// ── ANIMATE ──
+let prevT = performance.now() / 1000, elapsed = 0;
+
+function animate() {
+    requestAnimationFrame(animate);
+    const now = performance.now() / 1000;
+    const dt  = now - prevT; prevT = now;
+    elapsed  += dt;
+    const t   = elapsed;
+
+    scroll += (targetScroll - scroll) * 0.06;
+
+    // Cursor
+    if (!isMobile) {
+        cursorX += (mouseX - cursorX) * 0.12;
+        cursorY += (mouseY - cursorY) * 0.12;
+        cursorEl.style.left  = cursorX + 'px';
+        cursorEl.style.top   = cursorY + 'px';
+        cursorDot.style.left = mouseX  + 'px';
+        cursorDot.style.top  = mouseY  + 'px';
+    }
+
+    progBar.style.width = (scroll * 100) + '%';
+
+    // Zone
+    let nz = 0;
+    for (let i = ZONE_THRESH.length-1; i >= 0; i--) { if (scroll >= ZONE_THRESH[i]-0.03) { nz=i; break; } }
+    if (nz !== currentZone) { currentZone = nz; zoneLblEl.textContent = ZONE_NAMES[currentZone]; }
+    zones.forEach((z, i) => z.classList.toggle('active', i === currentZone));
+    scrollHint.classList.toggle('hidden', scroll > 0.03);
+    document.querySelector('.zone-marker .num').textContent = String(currentZone+1).padStart(2,'0');
+
+    // ── Logo: slow idle Y rotation + gentle breathing ──
+    pivot.rotation.y = t * 0.18 + scroll * Math.PI * 4; // 2 full rotations on full scroll
+    pivot.rotation.x = Math.sin(t * 0.14) * 0.12;
+    // Subtle scale pulse — "breathing"
+    const breathe = 1 + Math.sin(t * 0.6) * 0.012;
+    pivot.scale.set(breathe, breathe, breathe);
+
+    // ── Camera: mouse parallax, slight elevation shift on scroll ──
+    const mx = (mouseX / innerWidth  - 0.5) * 2;
+    const my = (mouseY / innerHeight - 0.5) * -2;
+
+    camera.position.x = mx * 2.5;
+    camera.position.y = my * 1.5 + Math.sin(scroll * Math.PI * 2) * 3;
+    camera.position.z = 20 + Math.cos(scroll * Math.PI) * 2;
+    camera.lookAt(0, 0, 0);
+
+    // ── Face light follows camera slightly ──
+    faceLight.position.set(camera.position.x * 0.3, camera.position.y * 0.3, 8);
+
+    renderer.render(scene, camera);
+}
+
+animate();
+
+window.addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
